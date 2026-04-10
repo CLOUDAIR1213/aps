@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APS 智能排产系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <div class="app-backdrop app-backdrop-a"></div>
+        <div class="app-backdrop app-backdrop-b"></div>
+
+        <header class="header">
+            <div class="header-left">
+                <div class="brand-mark">APS</div>
+                <div class="brand-copy">
+                    <p class="eyebrow">Advanced Planning & Scheduling</p>
+                    <h1>智能排产控制台</h1>
+                    <span class="subtitle">面向机加工场景的订单、设备、工艺与甘特排程一体化界面</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-chip">
+                    <span class="chip-label">系统状态</span>
+                    <div id="statusBar" class="status-bar">就绪</div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="tabs" aria-label="主导航">
+            <button class="tab active" data-tab="dashboard">总览</button>
+            <button class="tab" data-tab="orders">订单管理</button>
+            <button class="tab" data-tab="machines">设备管理</button>
+            <button class="tab" data-tab="processes">工艺路线</button>
+            <button class="tab" data-tab="schedule">排产结果</button>
+        </nav>
+
+        <main class="content">
+            <section id="tab-dashboard" class="tab-content active">
+                <div class="hero-panel">
+                    <div class="hero-copy">
+                        <p class="eyebrow">生产节奏可视化</p>
+                        <h2>把订单流、设备能力和工艺路径放到同一块看板里</h2>
+                        <p class="hero-text">
+                            先维护订单与工艺路线，再一键触发排产，系统会生成可视化的设备负载与工序时间安排。
+                        </p>
+                        <div class="quick-actions">
+                            <button id="btnQuickSchedule" class="btn btn-primary btn-lg" type="button">一键排产</button>
+                            <button id="btnRefreshData" class="btn btn-secondary btn-lg" type="button">刷新数据</button>
+                        </div>
+                    </div>
+                    <div class="hero-aside">
+                        <div class="hero-note">
+                            <span class="hero-note-label">今日关注</span>
+                            <strong>优先保证急单交付与关键设备稼动率</strong>
+                            <p>建议先检查订单工单是否齐全，再补充工艺路线后执行排产。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <article class="stat-card stat-card-accent">
+                        <div class="stat-label">订单总数</div>
+                        <div id="stat-orders" class="stat-value">0</div>
+                        <p class="stat-meta">当前系统内已录入订单</p>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-label">待排工单</div>
+                        <div id="stat-pending" class="stat-value">0</div>
+                        <p class="stat-meta">状态为草稿或已确认的工单</p>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-label">可用设备</div>
+                        <div id="stat-machines" class="stat-value">0</div>
+                        <p class="stat-meta">当前处于可生产状态的设备</p>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-label">最新排产</div>
+                        <div id="stat-schedule" class="stat-value">-</div>
+                        <p class="stat-meta">最近一次求解得到的工序数量</p>
+                    </article>
+                </div>
+            </section>
+
+            <section id="tab-orders" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="panel-kicker">Order Center</p>
+                            <h2>订单列表</h2>
+                        </div>
+                        <button id="btnNewOrder" class="btn btn-primary" type="button">+ 新建订单</button>
+                    </div>
+                    <div class="panel-body">
+                        <table id="orderTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>订单名称</th>
+                                    <th>客户</th>
+                                    <th>优先级</th>
+                                    <th>状态</th>
+                                    <th>工单数</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="orderFormModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <p class="panel-kicker">Order Editor</p>
+                                <h2 id="orderModalTitle">新建订单</h2>
+                            </div>
+                            <button class="modal-close" type="button" aria-label="关闭">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="orderForm">
+                                <input type="hidden" id="orderId">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="orderName">订单名称 *</label>
+                                        <input type="text" id="orderName" required placeholder="例如：传动轴总成">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="orderCustomer">客户 *</label>
+                                        <input type="text" id="orderCustomer" required placeholder="例如：华东精工">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="orderPriority">优先级</label>
+                                        <input type="number" id="orderPriority" value="1" min="1" max="5">
+                                    </div>
+                                </div>
+                            </form>
+
+                            <div class="section-head">
+                                <div>
+                                    <h3>工单明细</h3>
+                                    <p>每个订单可以包含多个零件或产品工单，用于后续工艺路线配置。</p>
+                                </div>
+                                <button id="btnAddItem" class="btn btn-secondary btn-sm" type="button">+ 添加工单</button>
+                            </div>
+                            <div id="orderItemsContainer"></div>
+
+                            <div class="form-actions">
+                                <button id="btnSaveOrder" class="btn btn-primary" type="button">保存订单</button>
+                                <button class="btn btn-text modal-close" type="button">取消</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-machines" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="panel-kicker">Machine Capacity</p>
+                            <h2>设备列表</h2>
+                        </div>
+                        <button id="btnNewMachine" class="btn btn-primary" type="button">+ 添加设备</button>
+                    </div>
+                    <div class="panel-body">
+                        <table id="machineTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>设备名称</th>
+                                    <th>类型</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="machineTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-processes" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="panel-kicker">Process Definition</p>
+                            <h2>工艺定义</h2>
+                        </div>
+                        <button id="btnNewProcessDef" class="btn btn-primary" type="button">+ 添加工艺类型</button>
+                    </div>
+                    <div class="panel-body">
+                        <table id="processDefTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>工艺名称</th>
+                                    <th>描述</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="processDefTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="panel-kicker">Route Planning</p>
+                            <h2>工艺路线配置</h2>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row route-builder">
+                            <div class="form-group">
+                                <label for="routeItem">选择工单</label>
+                                <select id="routeItem"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="routeProcess">选择工艺</label>
+                                <select id="routeProcess"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="routeSeq">工序序号</label>
+                                <input type="number" id="routeSeq" value="10" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="routeDuration">单件工时（分钟）</label>
+                                <input type="number" id="routeDuration" value="30" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="routeSetup">准备时间（分钟）</label>
+                                <input type="number" id="routeSetup" value="10" min="0">
+                            </div>
+                            <div class="form-group form-group-wide">
+                                <label>可用设备</label>
+                                <div id="routeMachines" class="route-machines"></div>
+                            </div>
+                        </div>
+                        <button id="btnAddRoute" class="btn btn-secondary btn-sm" type="button">+ 添加工序</button>
+
+                        <table id="routeTable" class="data-table route-table">
+                            <thead>
+                                <tr>
+                                    <th>工单</th>
+                                    <th>工艺</th>
+                                    <th>序号</th>
+                                    <th>单件工时</th>
+                                    <th>准备时间</th>
+                                    <th>可用设备</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="routeTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-schedule" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="panel-kicker">Schedule Result</p>
+                            <h2>生产甘特图</h2>
+                        </div>
+                        <div class="gantt-controls">
+                            <button id="btnRunSchedule" class="btn btn-primary" type="button">重新排产</button>
+                            <div class="zoom-controls">
+                                <button id="btnZoomOut" class="btn btn-text" type="button">-</button>
+                                <span id="zoomLabel">1x</span>
+                                <button id="btnZoomIn" class="btn btn-text" type="button">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="scheduleInfo" class="schedule-info"></div>
+                        <div id="ganttContainer" class="gantt-container">
+                            <svg id="ganttSvg"></svg>
+                        </div>
+                        <div id="ganttTooltip" class="gantt-tooltip"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/orders.js"></script>
+    <script src="js/machines.js"></script>
+    <script src="js/processes.js"></script>
+    <script src="js/gantt.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
